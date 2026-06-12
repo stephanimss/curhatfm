@@ -17,7 +17,7 @@ from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
 MODEL_NAME     = "paraphrase-multilingual-MiniLM-L12-v2"
-DATASET_PATH   = "dataset_full.csv"     # ← disesuaikan dengan nama file CSV
+DATASET_PATH   = "dataset_full.csv"    
 EMBEDDING_PATH = "hasil_lyricsEmbedding.npy"
 
 
@@ -74,31 +74,28 @@ def recommend(
     Returns:
         pd.DataFrame kolom: [rank, title, artist, similarity_score, url/link]
     """
-    # Step 1 — Preprocess curhat
+    # Preprocess curhat
     clean = preprocess_curhat(curhat_text)
 
-    # Step 2 — Embed curhat (real-time)
+    # Embed curhat (real-time)
     curhat_emb = model.encode([clean], convert_to_numpy=True)
 
-    # Step 3 — Cosine similarity vs. semua lirik
+    # Cosine similarity vs. semua lirik
     scores = cosine_similarity(curhat_emb, lyrics_embeddings)[0]
 
-    # Step 4 — Sort & ambil Top-N
+    # Sort & ambil Top-N
     top_indices = np.argsort(scores)[::-1][:top_n]
     results = df.iloc[top_indices].copy()
     results["similarity_score"] = np.round(scores[top_indices], 4)
     results["rank"] = range(1, top_n + 1)
 
-    # Pilih kolom output
     output_cols = ["rank", "title", "artist", "similarity_score"]
 
-    # Sertakan kolom URL jika ada (untuk tombol YouTube di UI)
     for url_col in ["url", "youtube_url", "link"]:
         if url_col in results.columns:
             output_cols.append(url_col)
             break
 
-    # Sertakan sentiment_label jika ada (untuk mood tag di UI)
     if "sentiment_label" in results.columns:
         output_cols.append("sentiment_label")
 
